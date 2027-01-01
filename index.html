@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Salão de Festa — Reservas</title>
+<meta name="description" content="Veja as datas disponíveis do salão de festa e controle reservas, sinal e pagamentos. Dados só no aparelho do dono.">
+<meta name="theme-color" content="#123c4a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Salão Festa">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="modeScreen" class="lock" hidden>
+  <div class="lock-card mode-card">
+    <div class="lock-icon" aria-hidden="true">🎉</div>
+    <h1 id="modeSalonName">Salão de Festa</h1>
+    <p>Como você quer entrar?</p>
+    <button id="enterClientBtn" class="btn primary big" type="button">📅 Ver datas disponíveis</button>
+    <button id="enterOwnerBtn" class="btn ghost big" type="button">🔐 Área do dono</button>
+    <p class="muted small">Cliente vê só os dias livres e ocupados, sem nomes nem valores.</p>
+  </div>
+</div>
+
+<div id="lockScreen" class="lock" hidden>
+  <div class="lock-card">
+    <div class="lock-icon" aria-hidden="true">🔒</div>
+    <h1>Área do dono</h1>
+    <p>Digite seu PIN de 4 dígitos para abrir.</p>
+    <input id="lockPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="PIN de 4 dígitos">
+    <button id="unlockBtn" class="btn primary big" type="button">Abrir</button>
+    <button id="lockBackBtn" class="btn ghost big" type="button">Voltar</button>
+    <p id="lockError" class="error" role="alert"></p>
+  </div>
+</div>
+
+<!-- Visão do cliente: somente Livre/Ocupado, nenhum dado pessoal -->
+<section id="clientApp" hidden>
+  <header class="topbar">
+    <div>
+      <h1 id="clientSalonName">Salão de Festa</h1>
+      <p>Datas disponíveis para sua festa</p>
+    </div>
+  </header>
+  <main>
+    <section class="card">
+      <div class="card-head">
+        <button id="clientPrevMonth" class="btn icon" type="button" aria-label="Mês anterior">‹</button>
+        <h2 id="clientMonthLabel">Mês</h2>
+        <button id="clientNextMonth" class="btn icon" type="button" aria-label="Próximo mês">›</button>
+      </div>
+      <div class="weekdays" aria-hidden="true">
+        <span>dom</span><span>seg</span><span>ter</span><span>qua</span><span>qui</span><span>sex</span><span>sáb</span>
+      </div>
+      <div id="clientCalendarGrid" class="calendar"></div>
+      <ul class="legend">
+        <li><i class="dot livre"></i> Livre</li>
+        <li><i class="dot ocupado"></i> Ocupado</li>
+      </ul>
+      <p class="muted small" id="clientSourceNote"></p>
+      <div id="clientDayPanel" class="day-panel"></div>
+    </section>
+    <div class="row center">
+      <button id="clientBackBtn" class="btn ghost" type="button" hidden>Voltar</button>
+    </div>
+    <footer class="foot">Toque num dia livre para pedir a data pelo WhatsApp.</footer>
+  </main>
+</section>
+
+<!-- Área do dono -->
+<div id="ownerApp" hidden>
+<header class="topbar">
+  <div>
+    <h1>Salão de Festa</h1>
+    <p>Reservas, sinal e pagamentos</p>
+  </div>
+  <button id="installBtn" class="btn light" type="button">Instalar app</button>
+</header>
+
+<nav class="tabs" aria-label="Seções">
+  <a href="#calendario">Calendário</a>
+  <a href="#compartilhar">Compartilhar datas</a>
+  <a href="#alertas">Alertas</a>
+  <a href="#reservas">Reservas</a>
+  <a href="#privacidade">Privacidade</a>
+</nav>
+
+<main>
+  <section id="installHelp" class="card help" hidden>
+    <h2>Como instalar</h2>
+    <p><strong>Android (Chrome):</strong> toque no menu ⋮ e depois em “Instalar app” ou “Adicionar à tela inicial”.</p>
+    <p><strong>iPhone (Safari):</strong> toque em Compartilhar e depois em “Adicionar à Tela de Início”.</p>
+    <p class="muted">Depois de instalado, o app abre pelo ícone, como qualquer outro, e funciona sem internet.</p>
+    <button id="closeInstallHelp" class="btn ghost" type="button">Fechar</button>
+  </section>
+
+  <section id="exampleBanner" class="banner" hidden>
+    <p><strong>Demonstração:</strong> as reservas marcadas como <span class="tag">EXEMPLO</span> são fictícias, só para mostrar como o app funciona.</p>
+    <button id="deleteExamplesBtn" class="btn danger-outline" type="button">Apagar exemplos e começar do zero</button>
+  </section>
+
+  <section class="summary" aria-label="Resumo do mês">
+    <div class="stat"><span>Recebido no mês</span><strong id="sumReceived">R$ 0,00</strong></div>
+    <div class="stat"><span>A receber</span><strong id="sumPending">R$ 0,00</strong></div>
+    <div class="stat"><span>Datas ocupadas</span><strong id="sumDates">0</strong></div>
+  </section>
+
+  <section id="calendario" class="card">
+    <div class="card-head">
+      <button id="prevMonth" class="btn icon" type="button" aria-label="Mês anterior">‹</button>
+      <h2 id="monthLabel">Mês</h2>
+      <button id="nextMonth" class="btn icon" type="button" aria-label="Próximo mês">›</button>
+    </div>
+    <div class="weekdays" aria-hidden="true">
+      <span>dom</span><span>seg</span><span>ter</span><span>qua</span><span>qui</span><span>sex</span><span>sáb</span>
+    </div>
+    <div id="calendarGrid" class="calendar"></div>
+    <ul class="legend">
+      <li><i class="dot livre"></i> Livre</li>
+      <li><i class="dot sinal"></i> Reservado com sinal</li>
+      <li><i class="dot pago"></i> Pago total</li>
+      <li><i class="dot sem-sinal"></i> Reservado sem sinal</li>
+    </ul>
+    <div id="dayPanel" class="day-panel"></div>
+  </section>
+
+  <section id="compartilhar" class="card">
+    <div class="card-head"><h2>📅 Compartilhar datas disponíveis</h2></div>
+    <p>Envie este link para os clientes verem os dias <strong>livres e ocupados</strong>, sem nomes, sem valores e sem nenhum dado pessoal — o link carrega <strong>só as datas ocupadas</strong>.</p>
+    <p class="muted">⚠️ O link mostra a disponibilidade <strong>do momento em que foi gerado</strong>. Fechou uma reserva nova? Gere e compartilhe um link atualizado.</p>
+    <label>Nome do salão (aparece para o cliente)
+      <input id="salonNameInput" autocomplete="off" placeholder="Ex.: Salão Alegria">
+    </label>
+    <label>WhatsApp do salão (para o cliente pedir a data)
+      <input id="salonWhatsappInput" inputmode="tel" autocomplete="off" placeholder="Ex.: (21) 99999-9999">
+    </label>
+    <div class="row">
+      <button id="saveSalonBtn" class="btn ghost" type="button">Salvar nome e WhatsApp</button>
+    </div>
+    <label>Link das datas disponíveis
+      <input id="shareLinkInput" readonly placeholder="Toque em gerar link">
+    </label>
+    <div class="row">
+      <button id="generateShareBtn" class="btn primary" type="button">Gerar link atualizado</button>
+      <button id="copyShareBtn" class="btn ghost" type="button">Copiar link</button>
+      <button id="whatsShareBtn" class="btn ghost" type="button">Enviar no WhatsApp</button>
+      <button id="previewClientBtn" class="btn ghost" type="button">Pré-visualizar visão do cliente</button>
+    </div>
+  </section>
+
+  <section id="alertas" class="card">
+    <div class="card-head"><h2>⚠️ Restante a receber</h2></div>
+    <div id="alertsList"></div>
+  </section>
+
+  <section id="reservas" class="card">
+    <div class="card-head">
+      <h2>Próximas reservas</h2>
+      <button id="newReservationBtn" class="btn primary" type="button">+ Nova reserva</button>
+    </div>
+    <div id="upcomingList"></div>
+    <h3 class="subhead">Todas as reservas</h3>
+    <div id="reservationsList"></div>
+  </section>
+
+  <section id="privacidade" class="card">
+    <div class="card-head"><h2>🔐 Privacidade e segurança</h2></div>
+    <ul class="plain">
+      <li><strong>Os dados ficam só neste aparelho.</strong> Não há servidor, conta nem envio para terceiros. Ninguém além de quem usa este celular vê as reservas.</li>
+      <li><strong>O link do cliente carrega só as datas ocupadas</strong> (e o nome/WhatsApp do salão, para o cliente pedir a data). Não vai nome de cliente, valor, sinal nem observação no link.</li>
+      <li><strong>Sem promessa falsa:</strong> os dados não são criptografados. O PIN abaixo é uma barreira para quem pegar o celular, não uma criptografia — quem tiver o aparelho desbloqueado e conhecimento técnico pode acessar os dados.</li>
+      <li><strong>Backup é sua responsabilidade:</strong> se trocar ou perder o celular sem backup, os dados se perdem. Exporte o backup de vez em quando e guarde o arquivo em lugar seguro.</li>
+    </ul>
+
+    <h3 class="subhead">PIN de acesso (opcional)</h3>
+    <p class="muted" id="pinStatus">Nenhum PIN definido. Qualquer pessoa com o celular abre a área do dono.</p>
+    <div class="row">
+      <input id="pinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="PIN de 4 dígitos" aria-label="Novo PIN de 4 dígitos">
+      <button id="setPinBtn" class="btn primary" type="button">Definir PIN</button>
+    </div>
+    <div class="row">
+      <button id="lockNowBtn" class="btn ghost" type="button" hidden>Travar agora</button>
+      <button id="removePinBtn" class="btn danger-outline" type="button" hidden>Remover PIN</button>
+    </div>
+
+    <h3 class="subhead">Backup</h3>
+    <div class="row">
+      <button id="exportBtn" class="btn primary" type="button">Exportar backup</button>
+      <label class="btn ghost file-label">Importar backup
+        <input id="importInput" type="file" accept="application/json,.json" hidden>
+      </label>
+    </div>
+
+    <h3 class="subhead">Demonstração</h3>
+    <div class="row">
+      <button id="restoreExamplesBtn" class="btn ghost" type="button">Restaurar reservas de exemplo</button>
+      <button id="wipeBtn" class="btn danger-outline" type="button">Apagar todos os dados</button>
+    </div>
+  </section>
+
+  <footer class="foot">Feito para donos de salão de festa · dados só no seu aparelho</footer>
+</main>
+</div>
+
+<dialog id="formDialog">
+  <form id="reservationForm" method="dialog">
+    <h2 id="formTitle">Nova reserva</h2>
+    <input type="hidden" id="fId">
+    <label>Nome do cliente *
+      <input id="fClient" required autocomplete="off" placeholder="Ex.: Maria Silva">
+    </label>
+    <label>WhatsApp do cliente
+      <input id="fWhatsapp" inputmode="tel" autocomplete="off" placeholder="Ex.: (21) 99999-9999">
+    </label>
+    <div class="grid2">
+      <label>Data da festa *
+        <input id="fDate" type="date" required>
+      </label>
+      <label>Tipo de festa
+        <input id="fType" autocomplete="off" placeholder="Ex.: Aniversário, casamento…">
+      </label>
+      <label>Horário de início
+        <input id="fStart" type="time" value="18:00">
+      </label>
+      <label>Horário de fim
+        <input id="fEnd" type="time" value="23:00">
+      </label>
+      <label>Valor total (R$) *
+        <input id="fTotal" type="number" min="0" step="0.01" inputmode="decimal" required placeholder="0,00">
+      </label>
+      <label id="depositWrap">Sinal já recebido (R$)
+        <input id="fDeposit" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00">
+      </label>
+    </div>
+    <p class="remaining">Restante a receber: <strong id="fRemaining">R$ 0,00</strong></p>
+    <label>Prazo para pagar o restante
+      <input id="fDue" type="date">
+    </label>
+    <label>Observações
+      <textarea id="fNotes" rows="2" placeholder="Ex.: cliente traz o bolo; som até 22h…"></textarea>
+    </label>
+    <div class="row end">
+      <button class="btn ghost" type="button" id="cancelFormBtn">Cancelar</button>
+      <button class="btn primary" type="submit" id="saveFormBtn">Salvar reserva</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
